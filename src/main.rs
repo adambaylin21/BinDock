@@ -12,20 +12,25 @@ use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-fn usage() -> ! {
-    eprintln!(
-"bindock {ver} — binary mini-app manager
+const HELP: &str = concat!("bindock ", env!("CARGO_PKG_VERSION"), " — binary mini-app manager
 
 USAGE:
+  bindock --help | -h
+  bindock --version | -V
   bindock init     [--home DIR]
   bindock panel    [--home DIR] [--listen 127.0.0.1:10099]
   bindock agent    [--home DIR] [--backend process|systemd] [--unit-dir DIR]
   bindock demo-app                     (serves /health and / on $PORT)
 
-Home defaults to $BINDOCK_HOME or ./bindock-data.
+Quickstart: run bindock init, then bindock panel and bindock agent in separate terminals.
+BINDOCK_HOME defaults to ./bindock-data. --home overrides it.
+BINDOCK_SOCKET_USER and BINDOCK_SOCKET_GROUP select the agent socket owner and group.
+Exit codes: 0 success, 1 runtime error, 2 usage error.
 First run (init or panel) creates master key + admin token (printed once,
-also written to <home>/admin-token.txt with mode 0600).",
-        ver = env!("CARGO_PKG_VERSION"));
+also written to <home>/admin-token.txt with mode 0600).");
+
+fn usage() -> ! {
+    eprintln!("{HELP}");
     std::process::exit(2);
 }
 
@@ -82,7 +87,13 @@ fn main() {
     let argv: Vec<String> = std::env::args().collect();
     let Some(mode) = argv.get(1).map(|s| s.as_str()) else { usage() };
     match mode {
-        "demo-app" => demo_app(),
+        "--help" | "-h" if argv.len() == 2 => println!("{HELP}"),
+        "--version" | "-V" if argv.len() == 2 => println!("bindock {}", env!("CARGO_PKG_VERSION")),
+        "demo-app" if argv.len() == 2 => demo_app(),
+        "demo-app" | "--help" | "-h" | "--version" | "-V" => {
+            eprintln!("unexpected argument: {}", argv[2]);
+            usage();
+        }
         "init" | "panel" | "agent" => {
             // Panel/init create secrets, SQLite DB and staging under this umask.
             if mode == "init" || mode == "panel" {
@@ -116,7 +127,10 @@ fn main() {
                 std::process::exit(1);
             }
         }
-        _ => usage(),
+        _ => {
+            eprintln!("unknown command or option: {mode}");
+            usage();
+        }
     }
 }
 

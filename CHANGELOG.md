@@ -4,6 +4,10 @@ All notable changes to BinDock are documented here. The format loosely follows
 [Keep a Changelog](https://keepachangelog.com/) and versions use
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- Add CLI help and version flags and identify unknown commands in usage errors.
+
 ## [0.1.0] — 2026-12-24
 
 First public release of BinDock: a no-Docker mini-PaaS for small VPS instances.
